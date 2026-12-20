@@ -23,9 +23,7 @@ export const mongoConnect = async (): Promise<Mongoose | null> => {
 
     return database;
   } catch (error) {
-    console.error(error);
-    console.log("Error en la conexión, intentando conectar en 5s...");
-    setTimeout(mongoConnect, 5000);
+    console.error("MongoDB no disponible. Se reintentará en la siguiente petición.");
 
     return null;
   }

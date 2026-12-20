@@ -19,11 +19,7 @@ export const configureRoutes = (app: any): any => {
 
   // Definimos el routerHome que será el encargado de manejar las peticiones a nuestras rutas en la raíz.
   const routerHome = express.Router();
-  routerHome.get("/", (req: Request, res: Response) => {
-    res.send(`
-      <h3>Esta es la RAIZ de nuestra API.</h3>
-    `);
-  });
+  routerHome.use(express.static("web"));
   routerHome.get("*", (req: Request, res: Response) => {
     res.status(404).send("Lo sentimos :( No hemos encontrado la página solicitada.");
   });
