@@ -115,7 +115,7 @@ export const updateTeam = async (req: Request, res: Response, next: NextFunction
   try {
     const id = req.params.id;
     // Sólo ADMIN y MANAGER
-    if (req.user.rol !== "ADMIN" && req.user.rol !== "MANAGER" && req.user.team !== id) {
+    if (req.user.rol !== "ADMIN" && (req.user.rol !== "MANAGER" || String(req.user.team) !== id)) {
       res.status(401).json({ error: "No tienes autorización para realizar esta operación" });
       return;
     }

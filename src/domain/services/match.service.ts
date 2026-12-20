@@ -1,7 +1,5 @@
 import { Request, Response, NextFunction } from "express";
 import { matchOdm } from "../odm/match.odm";
-import { generateLeagueFunction } from "../utils/generateLeagueFunction";
-import { convertDateStringToDate } from "../utils/convertDateStringToDate";
 import { Match } from "../entities/match-entity";
 import { calculateTeamStatisticsFunction } from "../utils/calculateTeamStatisticsFunction";
 import { teamOdm } from "../odm/team.odm";
@@ -108,46 +106,20 @@ export const calculateTeamStatistics = async (req: Request, res: Response, next:
   }
 };
 
-export const generateLeague = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+export const deleteMatch = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const actualDate: Date = new Date();
-    if (!req.body.startDate) {
-      res.status(404).json({ error: "Tiene que introducir una fecha de inicio con formato:'21/5/4' para realizar esta operación" });
-      return;
-    }
-    const startDate = convertDateStringToDate(req.body.startDate);
-    if (actualDate > startDate) {
-      res.status(404).json("La fecha tiene que ser posterior a la actual");
-      return;
-    }
-
     // Sólo ADMIN
     if (req.user.rol !== "ADMIN") {
       res.status(401).json({ error: "No tienes autorización para realizar esta operación" });
       return;
     }
 
-    const matchs = await generateLeagueFunction(startDate);
-    res.json(matchs);
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const deleteMatch = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-  try {
     const id = req.params.id;
     const matchDeleted = await matchOdm.deleteMatch(id);
     if (!matchDeleted) {
       res.status(404).json({ error: "No existe el partido" });
       return;
     }
-    // Sólo ADMIN
-    if (req.user.rol !== "ADMIN") {
-      res.status(401).json({ error: "No tienes autorización para realizar esta operación" });
-      return;
-    }
-
     res.json(matchDeleted);
   } catch (error) {
     next(error);
@@ -187,6 +159,5 @@ export const matchService = {
   createMatch,
   deleteMatch,
   updateMatch,
-  generateLeague,
   calculateTeamStatistics,
 };

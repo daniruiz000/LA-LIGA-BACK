@@ -12,7 +12,7 @@ matchRouter.get("/", checkParams, matchService.getMatchs)
 matchRouter.get("/:id", matchService.getMatchById);
 matchRouter.post("/", isAuth, matchService.createMatch);
 matchRouter.delete("/:id", isAuth, matchService.deleteMatch);
-matchRouter.post("/generate-league", isAuth, matchService.generateLeague);
+matchRouter.post("/generate-league", isAuth, (_req, res) => res.status(410).json({error:"Usa POST /league para conservar el histórico"}));
 matchRouter.put("/:id", isAuth, matchService.updateMatch);
 /**
  * @swagger

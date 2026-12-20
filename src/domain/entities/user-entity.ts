@@ -143,10 +143,10 @@ userSchema.pre("save", async function (next) {
       const saltRounds = 10;
       const passwordEncrypted = await bcrypt.hash(this.password, saltRounds); // Encriptamos la contraseña
       this.password = passwordEncrypted; // guardamos la password en la entidad User
-      next();
     }
-  } catch (error) {
     next();
+  } catch (error) {
+    next(error as Error);
   }
 });
 // Creamos tipos para usuarios

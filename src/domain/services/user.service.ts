@@ -4,7 +4,8 @@ import { Request, Response, NextFunction } from "express";
 import { generateToken } from "../utils/token";
 import { userOdm } from "../odm/user.odm";
 import { matchOdm } from "../odm/match.odm";
-import { ROL } from "../entities/user-entity";
+import { Team } from "../entities/team-entity";
+import { User, ROL } from "../entities/user-entity";
 
 export const getUsers = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -156,7 +157,8 @@ export const getUserById = async (req: Request, res: Response, next: NextFunctio
 export const createUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     // NO LOGADO
-    const createdUser = await userOdm.createUser(req.body);
+    const { firstName,lastName,email,password }=req.body;
+    const createdUser = await userOdm.createUser({firstName,lastName,email,password,rol:ROL.PLAYER});
     res.status(201).json(createdUser);
   } catch (error) {
     next(error);
@@ -199,28 +201,40 @@ export const updateUser = async (req: Request, res: Response, next: NextFunction
       return;
     }
 
-    // Guardamos el usuario actualizándolo con los parámetros que nos manden
-    const newLastName = (req.user.id === updateUserId || req.user.rol === "ADMIN") && req.body.lastName ? req.body.lastName : userToUpdate.get("lastName");
-    const newFirstName = (req.user.id === updateUserId || req.user.rol === "ADMIN") && req.body.firstName ? req.body.firstName : userToUpdate.get("firstName");
-    const newEmail = (req.user.id === updateUserId || req.user.rol === "ADMIN") && req.body.email ? req.body.email : userToUpdate.get("email");
-    const newPassword = req.body.password;
-    const newImage = (req.user.id === updateUserId || req.user.rol === "ADMIN") && req.body.image ? req.body.image : userToUpdate.get("image");
-    const newRol = req.user.rol === "ADMIN" ? req.body.rol : userToUpdate.get("rol");
-    const newTeam = (req.user.rol === "MANAGER" && !userToUpdate.get("team")) || (req.user.rol === "MANAGER" && req.user.team?.toString() === userToUpdate.toObject().team?._id.toString()) || req.user.rol === "ADMIN" ? req.body.team : userToUpdate.get("team");
-    console.log("Asi queda el newTeam");
-    console.log(newTeam);
 
-    if (req.body.password) {
-      const userSended = { ...req.body, rol: newRol, team: newTeam, firstName: newFirstName, lastName: newLastName, email: newEmail, password: newPassword, image: newImage };
-      Object.assign(userToUpdate, userSended);
-      await userToUpdate.save();
-    } else {
-      const userSended = { ...req.body, rol: newRol, team: newTeam, firstName: newFirstName, lastName: newLastName, email: newEmail, image: newImage };
-      Object.assign(userToUpdate, userSended);
-
-      await userToUpdate.save();
+    const self = req.user.id === updateUserId
+    const admin = req.user.rol === ROL.ADMIN
+    if (!self && !admin) {
+      const team = String(req.user.team)
+      const release = req.body.team === null
+      if (!req.user.team || (!release && req.body.team !== team)) {
+        res.status(403).json({error:"Solo puedes gestionar tu club"})
+        return
+      }
+      const player = await User.findOneAndUpdate(
+        {_id:updateUserId,rol:ROL.PLAYER,team:release ? team : null},
+        {$set:{team:release ? null : team}},
+        {new:true}
+      ).select("firstName lastName team")
+      if(!player){res.status(409).json({error:"El jugador ya no está disponible"});return}
+      res.json(player)
+      return
     }
-
+    for (const key of ["firstName","lastName","email","image","password"]) {
+      if (typeof req.body[key] === "string" && req.body[key]) userToUpdate.set(key,req.body[key])
+    }
+    if (admin && !self && userToUpdate.get("rol") !== ROL.ADMIN) {
+      if ([ROL.MANAGER,ROL.PLAYER].includes(req.body.rol)) userToUpdate.set("rol",req.body.rol)
+      if ("team" in req.body) {
+        const team = req.body.team
+        if (team !== null && (typeof team !== "string" || !await Team.exists({_id:team}))) {
+          res.status(400).json({error:"Club desconocido"})
+          return
+        }
+        userToUpdate.set("team",team)
+      }
+    }
+    await userToUpdate.save()
     // Quitamos la contraseña y el rol del usuario que enviamos en la respuesta
     const userToSend: any = userToUpdate.toObject();
     delete userToSend.password;
@@ -235,7 +249,7 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
   try {
     const { email, password } = req.body;
     // Todos los usuarios creados se puede logar con su password y su email
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
       res.status(400).json({ error: "Se deben especificar los campos email y password" });
       return;
     }

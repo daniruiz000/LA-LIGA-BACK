@@ -1,3 +1,4 @@
+import { leagueRouter } from "./league.routes";
 import swaggerUiExpress from "swagger-ui-express";
 import swaggerJsDoc from "swagger-jsdoc";
 import { swaggerOptions } from "../swagger-options";
@@ -31,6 +32,7 @@ export const configureRoutes = (app: any): any => {
   // app.use(connect);
 
   // Usamos las rutas
+  app.use("/league", connect, leagueRouter);
   app.use("/user", infoReq, connect, userRouter);
   app.use("/team", infoReq, connect, teamRouter);
   app.use("/match", infoReq, connect, matchRouter);
